@@ -4,13 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>For Phemelo ✨</title>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Patrick+Hand&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
     :root {
       --ink: #243326;
       --cream: #fbf7ef;
       --accent: #b5345b;
+      --script-font: 'Dancing Script', 'Caveat', cursive;
     }
 
     * {
@@ -26,7 +27,7 @@
       height: 100%;
       overflow: hidden;
       position: relative;
-      font-family: 'Patrick Hand', cursive;
+      font-family: var(--script-font);
       color: var(--ink);
       cursor: pointer;
     }
@@ -171,7 +172,7 @@
       background: var(--cream);
       border: 2px solid var(--ink);
       box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.28);
-      font-family: 'Caveat', cursive;
+      font-family: var(--script-font);
       font-size: 2rem;
       font-weight: 700;
       color: var(--accent);
@@ -256,8 +257,9 @@
     }
 
     .photo-label {
-      font-family: 'Caveat', cursive;
-      font-size: 1.35rem;
+      font-family: var(--script-font);
+      font-size: 1.45rem;
+      font-weight: 700;
       color: #4f474d;
       text-align: center;
       margin-top: 7px;
@@ -268,7 +270,7 @@
       display: none;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      justify-content: center;
       pointer-events: auto;
       z-index: 30;
     }
@@ -299,19 +301,8 @@
     }
 
     .egg-visual {
-      font-size: clamp(5.2rem, 11vw, 7.5rem);
+      font-size: clamp(5.5rem, 12vw, 8rem);
       line-height: 1;
-    }
-
-    .egg-caption {
-      font-family: 'Caveat', cursive;
-      font-size: 1.65rem;
-      color: var(--ink);
-      background: rgba(251, 247, 239, 0.94);
-      padding: 4px 16px;
-      border-radius: 999px;
-      border: 2px solid var(--ink);
-      box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.22);
     }
 
     @keyframes eggWobble {
@@ -338,13 +329,13 @@
       position: fixed;
       top: -60px;
       left: var(--fx, 50%);
-      padding: 6px 13px;
+      padding: 6px 15px;
       border-radius: 999px;
       background: var(--fbg, #fff3bf);
       border: 2px solid var(--ink);
       box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.24);
-      font-family: 'Caveat', cursive;
-      font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+      font-family: var(--script-font);
+      font-size: clamp(1.35rem, 2.3vw, 1.85rem);
       font-weight: 700;
       color: var(--ink);
       white-space: nowrap;
@@ -366,21 +357,6 @@
       }
     }
 
-    .tap-hint {
-      font-size: 1.15rem;
-      color: var(--ink);
-      background: rgba(251, 247, 239, 0.92);
-      padding: 4px 16px;
-      border-radius: 999px;
-      border: 1.5px dashed #6b7d6c;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
-      transition: opacity 0.35s ease;
-    }
-
-    .tap-hint.hidden {
-      display: none;
-    }
-
     .choice-panel {
       display: none;
       flex-direction: column;
@@ -389,7 +365,7 @@
       pointer-events: auto;
       z-index: 30;
       background: rgba(251, 247, 239, 0.94);
-      padding: 24px 28px;
+      padding: 24px 32px;
       border-radius: 16px;
       border: 2px solid var(--ink);
       box-shadow: 5px 6px 0 rgba(0, 0, 0, 0.28);
@@ -400,11 +376,12 @@
     }
 
     .choice-prompt {
-      font-family: 'Caveat', cursive;
-      font-size: clamp(1.9rem, 4.8vw, 2.6rem);
+      font-family: var(--script-font);
+      font-size: clamp(2rem, 5vw, 2.8rem);
+      font-weight: 700;
       color: var(--accent);
       text-align: center;
-      line-height: 1.1;
+      line-height: 1.15;
     }
 
     .btn-row {
@@ -416,10 +393,10 @@
     }
 
     .choice-btn {
-      font-family: 'Patrick Hand', cursive;
-      font-size: 1.35rem;
+      font-family: var(--script-font);
+      font-size: 1.55rem;
       font-weight: 700;
-      padding: 10px 28px;
+      padding: 10px 30px;
       border-radius: 12px;
       border: 2.5px solid var(--ink);
       box-shadow: 4px 4px 0 var(--ink);
@@ -467,10 +444,9 @@
     </figure>
 
     <div class="egg-stage" id="eggStage">
-      <button class="egg-button" id="eggButton" type="button" aria-label="Tap to crack the egg">
+      <button class="egg-button" id="eggButton" type="button" aria-label="Egg">
         <span class="egg-visual" id="eggVisual">🥚</span>
       </button>
-      <div class="egg-caption" id="eggCaption">click the egg to crack it! (0/5)</div>
     </div>
 
     <section class="choice-panel" id="choicePanel">
@@ -480,8 +456,6 @@
         <button class="choice-btn" id="noBtn" type="button">No</button>
       </div>
     </section>
-
-    <div class="tap-hint" id="tapHint">click anywhere to continue ✨</div>
   </main>
 
   <script>
@@ -495,12 +469,12 @@
     ];
 
     const FRIENDSHIP_POINT_TAGS = [
-      "+100 Friendship Pts 💖",
-      "+50 Bestie Points ✨",
-      "+200 Unbreakable Bond 🤝",
-      "+75 Laughs Together 😂",
+      "+100 Friendship Pts",
+      "+50 Brenda Points",
+      "+200 Unbreakable Bond",
+      "+75 Laughs Together",
       "+150 Bremi Bonus 🌸",
-      "+500 Forever Besties 🎀"
+      "+500 Foreva"
     ];
 
     const PASTEL_POINT_COLORS = [
@@ -510,13 +484,6 @@
     ];
 
     const EGG_TAPS_NEEDED = 5;
-    const EGG_TAP_STATES = [
-      { icon: "🥚", caption: "tap 1/5 — give it a little tap!" },
-      { icon: "🥚", caption: "tap 2/5 — i heard a tiny crack..." },
-      { icon: "🥚", caption: "tap 3/5 — getting wiggly!" },
-      { icon: "🥚", caption: "tap 4/5 — almost broken open!" },
-      { icon: "🐣", caption: "cracked!! friendship points raining 💖 (click anywhere next)" }
-    ];
 
     const STICKER_ASSETS = {
       hibiscus: "./hibiscus.png",
@@ -754,9 +721,7 @@
     const eggStage = document.getElementById('eggStage');
     const eggButton = document.getElementById('eggButton');
     const eggVisual = document.getElementById('eggVisual');
-    const eggCaption = document.getElementById('eggCaption');
     const choicePanel = document.getElementById('choicePanel');
-    const tapHint = document.getElementById('tapHint');
     const yesBtn = document.getElementById('yesBtn');
     const noBtn = document.getElementById('noBtn');
 
@@ -960,9 +925,6 @@
       const tiles = [...letterBoard.querySelectorAll('.letter-cutout, .punct-badge')];
       if (!tiles.length) return;
 
-      tapHint.textContent = "click anywhere to crack the egg 🥚";
-      tapHint.classList.remove('hidden');
-
       const dancers = tiles.map((tile, idx) => {
         const rect = tile.getBoundingClientRect();
         const baseRot = parseFloat(tile.style.getPropertyValue('--rot')) || 0;
@@ -1132,11 +1094,6 @@
       if (eggTapCount >= EGG_TAPS_NEEDED) return;
 
       eggTapCount++;
-      const stateIndex = Math.min(eggTapCount - 1, EGG_TAP_STATES.length - 1);
-      const currentState = EGG_TAP_STATES[stateIndex];
-
-      eggVisual.textContent = currentState.icon;
-      eggCaption.textContent = currentState.caption;
 
       eggButton.classList.remove("cracked");
       void eggButton.offsetWidth;
@@ -1145,18 +1102,16 @@
       if (eggTapCount < EGG_TAPS_NEEDED) {
         const tilt = (eggTapCount % 2 === 0 ? 1 : -1) * (4 + eggTapCount * 3);
         const scale = 1 + eggTapCount * 0.05;
+        eggVisual.textContent = "🥚";
         eggButton.style.transform = `rotate(${tilt}deg) scale(${scale.toFixed(2)})`;
-        tapHint.textContent = `tap the egg (${eggTapCount}/${EGG_TAPS_NEEDED}) 🥚`;
-        tapHint.classList.remove("hidden");
         confetti({
           particleCount: 16 * eggTapCount,
           spread: 45 + eggTapCount * 8,
           origin: { y: 0.58 }
         });
       } else {
+        eggVisual.textContent = "🐣";
         eggButton.style.transform = "";
-        tapHint.textContent = "click anywhere when you're ready ✨";
-        tapHint.classList.remove("hidden");
         startFriendshipPointsRain();
         confetti({
           particleCount: 120,
@@ -1178,12 +1133,6 @@
       scatterStickersForStage();
 
       document.body.classList.toggle('locked-screen', stage.locked);
-      tapHint.textContent = stage.showEgg
-        ? `tap the egg to crack it open (0/${EGG_TAPS_NEEDED}) 🥚`
-        : index === 7
-          ? "click anywhere to replay ✨"
-          : "click anywhere to continue ✨";
-      tapHint.classList.toggle('hidden', stage.locked);
       choicePanel.classList.toggle('active', stage.showChoice);
       eggStage.classList.toggle('active', stage.showEgg);
 
@@ -1192,7 +1141,6 @@
         eggVisual.textContent = "🥚";
         eggButton.style.transform = "";
         eggButton.classList.remove("cracked");
-        eggCaption.textContent = `click the egg to crack it! (0/${EGG_TAPS_NEEDED})`;
       }
 
       if (stage.showChoice) {
@@ -1201,8 +1149,8 @@
         noBtn.style.position = '';
         noBtn.style.left = '';
         noBtn.style.top = '';
-        yesBtn.style.fontSize = '1.35rem';
-        yesBtn.style.padding = '10px 28px';
+        yesBtn.style.fontSize = '1.55rem';
+        yesBtn.style.padding = '10px 30px';
       }
 
       let unlockDelay = 1200;
@@ -1297,7 +1245,7 @@
       noDodgeCount++;
       noBtn.textContent = NO_DODGE_TEXTS[noDodgeCount % NO_DODGE_TEXTS.length];
 
-      const nextFont = Math.min(2.2, 1.35 + noDodgeCount * 0.14);
+      const nextFont = Math.min(2.4, 1.55 + noDodgeCount * 0.14);
       yesBtn.style.fontSize = `${nextFont}rem`;
 
       noBtn.style.position = 'fixed';
