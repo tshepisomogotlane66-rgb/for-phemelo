@@ -36,7 +36,7 @@
       position: relative;
     }
 
-    /* Shows the full background picture cleanly on a laptop screen */
+    /* Rotates the portrait scrapbook background to fill a wide laptop viewport */
     .bg-full-frame {
       position: fixed;
       inset: 0;
@@ -45,13 +45,18 @@
       align-items: center;
       justify-content: center;
       background: #2f5233;
+      overflow: hidden;
       pointer-events: none;
     }
 
     .bg-full-frame img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
+      position: absolute;
+      width: 100vh;
+      height: 100vw;
+      max-width: none;
+      max-height: none;
+      transform: rotate(90deg);
+      object-fit: cover;
       object-position: center;
       display: block;
     }
