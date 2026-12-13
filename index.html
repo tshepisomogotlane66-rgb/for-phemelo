@@ -616,50 +616,91 @@
       return img;
     }
 
-    // More flowers & vines at varied sizes (not too big), bigger music notes/stars, and 1 big bottom-right sun
+    // 6 sunflowers, 6 hibiscus flowers, ~6x bigger vines, 3 music notes/stars, and 1 big bottom-right sun
     function scatterStickersForStage() {
       randomStickersLayer.innerHTML = '';
 
       const safeZones = [
-        { xMin: 4, xMax: 23, yMin: 12, yMax: 78 },
-        { xMin: 75, xMax: 89, yMin: 12, yMax: 74 },
-        { xMin: 26, xMax: 70, yMin: 6, yMax: 16 },
-        { xMin: 25, xMax: 68, yMin: 80, yMax: 88 }
-      ];
-
-      const flowerAndVinePool = [
-        STICKER_ASSETS.hibiscus,
-        STICKER_ASSETS.yellowFlower,
-        STICKER_ASSETS.vine,
-        STICKER_ASSETS.hibiscus,
-        STICKER_ASSETS.vine,
-        STICKER_ASSETS.yellowFlower
+        { xMin: 3, xMax: 22, yMin: 12, yMax: 76 },
+        { xMin: 76, xMax: 89, yMin: 12, yMax: 68 },
+        { xMin: 24, xMax: 72, yMin: 4, yMax: 14 },
+        { xMin: 24, xMax: 66, yMin: 82, yMax: 89 }
       ];
 
       let idx = 0;
 
-      // 6 flowers & vines at varied, moderate sizes across random spots
-      flowerAndVinePool.forEach((src, i) => {
+      // 6 sunflowers at varied, moderate sizes
+      for (let i = 0; i < 6; i++) {
         const zone = safeZones[i % safeZones.length];
         const xPct = zone.xMin + Math.random() * (zone.xMax - zone.xMin);
         const yPct = zone.yMin + Math.random() * (zone.yMax - zone.yMin);
-        const widthPx = 50 + Math.random() * 34; // ~50px to 84px (varied, not too big)
+        const widthPx = 48 + Math.random() * 34; // ~48px to 82px
         const rotDeg = Math.random() * 36 - 18;
         const filterCss = 'drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25))';
 
         randomStickersLayer.appendChild(
-          createStickerElement({ src, xPct, yPct, widthPx, rotDeg, filterCss, idx: idx++ })
+          createStickerElement({
+            src: STICKER_ASSETS.yellowFlower,
+            xPct,
+            yPct,
+            widthPx,
+            rotDeg,
+            filterCss,
+            idx: idx++
+          })
+        );
+      }
+
+      // 6 hibiscus flowers at varied, moderate sizes
+      for (let i = 0; i < 6; i++) {
+        const zone = safeZones[(i + 1) % safeZones.length];
+        const xPct = zone.xMin + Math.random() * (zone.xMax - zone.xMin);
+        const yPct = zone.yMin + Math.random() * (zone.yMax - zone.yMin);
+        const widthPx = 48 + Math.random() * 34; // ~48px to 82px
+        const rotDeg = Math.random() * 36 - 18;
+        const filterCss = 'drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25))';
+
+        randomStickersLayer.appendChild(
+          createStickerElement({
+            src: STICKER_ASSETS.hibiscus,
+            xPct,
+            yPct,
+            widthPx,
+            rotDeg,
+            filterCss,
+            idx: idx++
+          })
+        );
+      }
+
+      // Vines ~6x bigger than before (~350px to 430px) framing the outer edges
+      const vinePlacements = [
+        { xPct: -2, yPct: 16, widthPx: 380, rotDeg: 8 },
+        { xPct: 74, yPct: 14, widthPx: 410, rotDeg: -12 }
+      ];
+      vinePlacements.forEach((v) => {
+        randomStickersLayer.appendChild(
+          createStickerElement({
+            src: STICKER_ASSETS.vine,
+            xPct: v.xPct,
+            yPct: v.yPct,
+            widthPx: v.widthPx,
+            rotDeg: v.rotDeg,
+            filterCss: 'drop-shadow(0 6px 12px rgba(0, 0, 0, 0.28))',
+            idx: idx++
+          })
         );
       });
 
-      // 2 larger music-note & star stickers with extra pop against dark ink/green
+      // 3 larger music-note & star stickers with extra pop
       const noteSpots = [
-        { xPct: 12 + Math.random() * 8, yPct: 18 + Math.random() * 14 },
-        { xPct: 75 + Math.random() * 9, yPct: 24 + Math.random() * 16 }
+        { xPct: 11 + Math.random() * 8, yPct: 16 + Math.random() * 14 },
+        { xPct: 75 + Math.random() * 9, yPct: 20 + Math.random() * 14 },
+        { xPct: 16 + Math.random() * 12, yPct: 72 + Math.random() * 12 }
       ];
       noteSpots.forEach((spot) => {
-        const widthPx = 112 + Math.random() * 24; // ~112px to 136px
-        const rotDeg = Math.random() * 20 - 10;
+        const widthPx = 115 + Math.random() * 25; // ~115px to 140px
+        const rotDeg = Math.random() * 22 - 11;
         const filterCss =
           'drop-shadow(0 0 6px rgba(251, 247, 239, 0.85)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35))';
 
