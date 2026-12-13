@@ -74,6 +74,49 @@
       cursor: default;
     }
 
+    /* Random stickers placed across all stages, gently moving in place */
+    .random-stickers-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .sticker-float {
+      position: fixed;
+      left: var(--sx, 10%);
+      top: var(--sy, 10%);
+      width: var(--sw, 76px);
+      height: auto;
+      opacity: 0.92;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25));
+      transform: rotate(var(--srot, 0deg));
+      animation: gentleWiggle var(--sdur, 4.5s) ease-in-out var(--sdelay, 0s) infinite alternate;
+      will-change: transform;
+    }
+
+    @keyframes gentleWiggle {
+      0% {
+        transform:
+          translate(0px, 0px)
+          rotate(calc(var(--srot, 0deg) - 4deg))
+          scale(1);
+      }
+      50% {
+        transform:
+          translate(var(--smx, 6px), var(--smy, -7px))
+          rotate(calc(var(--srot, 0deg) + 4deg))
+          scale(1.04);
+      }
+      100% {
+        transform:
+          translate(calc(var(--smx, 6px) * -0.5), calc(var(--smy, -7px) * -0.5))
+          rotate(calc(var(--srot, 0deg) - 2deg))
+          scale(0.98);
+      }
+    }
+
     .stage-wrapper {
       position: relative;
       z-index: 10;
@@ -308,6 +351,8 @@
     <img src="./bg.jpg" alt="" />
   </div>
 
+  <div class="random-stickers-layer" id="randomStickersLayer" aria-hidden="true"></div>
+
   <main class="stage-wrapper" id="stageWrapper">
     <div class="letter-board" id="letterBoard" aria-live="polite"></div>
 
@@ -336,6 +381,15 @@
       "Wrong button!",
       "Ausi?!",
       "System says YES"
+    ];
+
+    // Upload transparent PNG versions of these 5 images to your repo root
+    const STICKER_FILES = [
+      "./hibiscus.png",
+      "./stars-notes.png",
+      "./vine.png",
+      "./sun.png",
+      "./yellow-flower.png"
     ];
 
     const STAGES = [
@@ -458,7 +512,6 @@
       cutoutSpriteMap.get(char).push(entry);
     }
 
-    // Crops slightly inside each grid cell so neighbouring letters and top/bottom edges don't bleed in
     function buildSpritesFromLoadedSheet(spec, imgEl) {
       const totalRows = spec.rows.length;
       const boxHeight = 52;
@@ -529,6 +582,7 @@
     }
 
     const letterBoard = document.getElementById('letterBoard');
+    const randomStickersLayer = document.getElementById('randomStickersLayer');
     const photoFrame = document.getElementById('photoFrame');
     const stageImage = document.getElementById('stageImage');
     const photoLabel = document.getElementById('photoLabel');
@@ -540,6 +594,47 @@
     let currentStageIndex = 0;
     let isTransitioning = false;
     let noDodgeCount = 0;
+
+    // Places stickers randomly around the viewport for each stage, gently moving in place
+    function scatterStickersForStage(count = 8) {
+      randomStickersLayer.innerHTML = '';
+
+      // Keep center band mostly clear so the Polaroid and choice card stay legible
+      const zones = [
+        { xMin: 4, xMax: 24, yMin: 8, yMax: 84 },
+        { xMin: 74, xMax: 92, yMin: 8, yMax: 84 },
+        { xMin: 26, xMax: 72, yMin: 5, yMax: 22 },
+        { xMin: 26, xMax: 72, yMin: 78, yMax: 90 }
+      ];
+
+      for (let i = 0; i < count; i++) {
+        const zone = zones[i % zones.length];
+        const x = zone.xMin + Math.random() * (zone.xMax - zone.xMin);
+        const y = zone.yMin + Math.random() * (zone.yMax - zone.yMin);
+        const src = STICKER_FILES[i % STICKER_FILES.length];
+        const size = Math.round(62 + Math.random() * 34);
+        const rot = (Math.random() * 36 - 18).toFixed(1) + 'deg';
+        const mx = (Math.random() * 12 - 6).toFixed(1) + 'px';
+        const my = (Math.random() * 12 - 6).toFixed(1) + 'px';
+        const dur = (3.6 + Math.random() * 2.4).toFixed(2) + 's';
+        const delay = (i * 0.25).toFixed(2) + 's';
+
+        const img = document.createElement('img');
+        img.className = 'sticker-float';
+        img.src = src;
+        img.alt = '';
+        img.style.setProperty('--sx', x.toFixed(1) + '%');
+        img.style.setProperty('--sy', y.toFixed(1) + '%');
+        img.style.setProperty('--sw', size + 'px');
+        img.style.setProperty('--srot', rot);
+        img.style.setProperty('--smx', mx);
+        img.style.setProperty('--smy', my);
+        img.style.setProperty('--sdur', dur);
+        img.style.setProperty('--sdelay', delay);
+
+        randomStickersLayer.appendChild(img);
+      }
+    }
 
     function clearDanceMode() {
       if (danceTimerId) {
@@ -555,7 +650,6 @@
       });
     }
 
-    // Continuous orbital dance around the photo until the user clicks off
     function startDancingAroundPhoto() {
       clearDanceMode();
       const tiles = [...letterBoard.querySelectorAll('.letter-cutout, .punct-badge')];
@@ -733,6 +827,8 @@
       const stage = STAGES[index];
       currentStageIndex = index;
       isTransitioning = true;
+
+      scatterStickersForStage(8);
 
       document.body.classList.toggle('locked-screen', stage.locked);
       tapHint.textContent = "click anywhere to continue ✨";
