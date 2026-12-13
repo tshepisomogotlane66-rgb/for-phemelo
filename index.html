@@ -263,6 +263,109 @@
       margin-top: 7px;
     }
 
+    /* Clickable egg stage */
+    .egg-stage {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+      z-index: 30;
+    }
+
+    .egg-stage.active {
+      display: flex;
+    }
+
+    .egg-button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.35));
+      animation: eggWobble 2.2s ease-in-out infinite;
+      transition: transform 0.2s ease;
+    }
+
+    .egg-button:hover {
+      transform: scale(1.08);
+    }
+
+    .egg-button.cracked {
+      animation: eggPop 0.45s cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+    }
+
+    .egg-visual {
+      font-size: clamp(5.2rem, 11vw, 7.5rem);
+      line-height: 1;
+    }
+
+    .egg-caption {
+      font-family: 'Caveat', cursive;
+      font-size: 1.65rem;
+      color: var(--ink);
+      background: rgba(251, 247, 239, 0.94);
+      padding: 4px 16px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.22);
+    }
+
+    @keyframes eggWobble {
+      0%, 100% { transform: rotate(-4deg) translateY(0px); }
+      50% { transform: rotate(4deg) translateY(-6px); }
+    }
+
+    @keyframes eggPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.24) rotate(8deg); }
+      100% { transform: scale(1.05) rotate(0deg); }
+    }
+
+    /* Friendship points raining down to cover the screen */
+    .points-rain-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 28;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .friendship-drop {
+      position: fixed;
+      top: -60px;
+      left: var(--fx, 50%);
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(251, 247, 239, 0.96);
+      border: 2px solid var(--ink);
+      box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.24);
+      font-family: 'Caveat', cursive;
+      font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+      animation: pointsFall var(--fdur, 3.4s) linear var(--fdelay, 0s) forwards;
+      will-change: transform;
+    }
+
+    @keyframes pointsFall {
+      0% {
+        transform: translateY(-60px) rotate(var(--frotStart, -8deg)) scale(0.9);
+        opacity: 1;
+      }
+      85% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(calc(100vh + 60px)) rotate(var(--frotEnd, 10deg)) scale(1.05);
+        opacity: 0.92;
+      }
+    }
+
     .tap-hint {
       font-size: 1.15rem;
       color: var(--ink);
@@ -352,6 +455,7 @@
   </div>
 
   <div class="random-stickers-layer" id="randomStickersLayer" aria-hidden="true"></div>
+  <div class="points-rain-layer" id="pointsRainLayer" aria-hidden="true"></div>
 
   <main class="stage-wrapper" id="stageWrapper">
     <div class="letter-board" id="letterBoard" aria-live="polite"></div>
@@ -361,6 +465,13 @@
       <img id="stageImage" src="https://placehold.co/500x500/fbf7ef/243326?text=Picture+1%0A(Phemelo+opened+link)" alt="Stage photo" />
       <figcaption class="photo-label" id="photoLabel">pic 1 placeholder</figcaption>
     </figure>
+
+    <div class="egg-stage" id="eggStage">
+      <button class="egg-button" id="eggButton" type="button" aria-label="Click to crack the egg">
+        <span class="egg-visual" id="eggVisual">🥚</span>
+      </button>
+      <div class="egg-caption" id="eggCaption">click the egg to crack it!</div>
+    </div>
 
     <section class="choice-panel" id="choicePanel">
       <p class="choice-prompt">So what's it gonna be?</p>
@@ -383,6 +494,15 @@
       "System says YES"
     ];
 
+    const FRIENDSHIP_POINT_TAGS = [
+      "+100 Friendship Pts 💖",
+      "+50 Bestie Points ✨",
+      "+200 Unbreakable Bond 🤝",
+      "+75 Laughs Together 😂",
+      "+150 Bremi Bonus 🌸",
+      "+500 Forever Besties 🎀"
+    ];
+
     const STICKER_ASSETS = {
       hibiscus: "./hibiscus.png",
       yellowFlower: "./yellow-flower.png",
@@ -391,6 +511,12 @@
       sun: "./sun.png"
     };
 
+    // Stage indices:
+    // 0..3: intro & ask
+    // 4: Yes/No choice panel
+    // 5: "I love you! Bremi forever" -> dances after 6s -> click advances to stage 6
+    // 6: "CRACK THE EGG" + clickable egg -> cracking rains friendship points -> click advances to stage 7
+    // 7: "thank you" -> click restarts at stage 0
     const STAGES = [
       {
         text: "oh Phemelo? You opened the link?",
@@ -400,6 +526,7 @@
         locked: false,
         showPhoto: true,
         showChoice: false,
+        showEgg: false,
         danceAfterMs: 0
       },
       {
@@ -410,6 +537,7 @@
         locked: false,
         showPhoto: true,
         showChoice: false,
+        showEgg: false,
         danceAfterMs: 0
       },
       {
@@ -420,6 +548,7 @@
         locked: false,
         showPhoto: true,
         showChoice: false,
+        showEgg: false,
         danceAfterMs: 0
       },
       {
@@ -430,6 +559,7 @@
         locked: false,
         showPhoto: true,
         showChoice: false,
+        showEgg: false,
         danceAfterMs: 0
       },
       {
@@ -440,6 +570,7 @@
         locked: true,
         showPhoto: false,
         showChoice: true,
+        showEgg: false,
         danceAfterMs: 0
       },
       {
@@ -450,7 +581,30 @@
         locked: false,
         showPhoto: true,
         showChoice: false,
+        showEgg: false,
         danceAfterMs: 6000
+      },
+      {
+        text: "CRACK THE EGG",
+        img: "",
+        label: "",
+        rot: "0deg",
+        locked: false,
+        showPhoto: false,
+        showChoice: false,
+        showEgg: true,
+        danceAfterMs: 0
+      },
+      {
+        text: "thank you",
+        img: "",
+        label: "",
+        rot: "0deg",
+        locked: false,
+        showPhoto: false,
+        showChoice: false,
+        showEgg: false,
+        danceAfterMs: 0
       }
     ];
 
@@ -505,6 +659,8 @@
     const cutoutSpriteMap = new Map();
     let danceTimerId = null;
     let danceRafId = null;
+    let pointsRainIntervalId = null;
+    let eggCracked = false;
 
     function addSpriteEntry(char, entry) {
       if (!cutoutSpriteMap.has(char)) cutoutSpriteMap.set(char, []);
@@ -582,9 +738,14 @@
 
     const letterBoard = document.getElementById('letterBoard');
     const randomStickersLayer = document.getElementById('randomStickersLayer');
+    const pointsRainLayer = document.getElementById('pointsRainLayer');
     const photoFrame = document.getElementById('photoFrame');
     const stageImage = document.getElementById('stageImage');
     const photoLabel = document.getElementById('photoLabel');
+    const eggStage = document.getElementById('eggStage');
+    const eggButton = document.getElementById('eggButton');
+    const eggVisual = document.getElementById('eggVisual');
+    const eggCaption = document.getElementById('eggCaption');
     const choicePanel = document.getElementById('choicePanel');
     const tapHint = document.getElementById('tapHint');
     const yesBtn = document.getElementById('yesBtn');
@@ -629,12 +790,11 @@
 
       let idx = 0;
 
-      // 6 sunflowers at varied, moderate sizes
       for (let i = 0; i < 6; i++) {
         const zone = safeZones[i % safeZones.length];
         const xPct = zone.xMin + Math.random() * (zone.xMax - zone.xMin);
         const yPct = zone.yMin + Math.random() * (zone.yMax - zone.yMin);
-        const widthPx = 48 + Math.random() * 34; // ~48px to 82px
+        const widthPx = 48 + Math.random() * 34;
         const rotDeg = Math.random() * 36 - 18;
         const filterCss = 'drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25))';
 
@@ -651,12 +811,11 @@
         );
       }
 
-      // 6 hibiscus flowers at varied, moderate sizes
       for (let i = 0; i < 6; i++) {
         const zone = safeZones[(i + 1) % safeZones.length];
         const xPct = zone.xMin + Math.random() * (zone.xMax - zone.xMin);
         const yPct = zone.yMin + Math.random() * (zone.yMax - zone.yMin);
-        const widthPx = 48 + Math.random() * 34; // ~48px to 82px
+        const widthPx = 48 + Math.random() * 34;
         const rotDeg = Math.random() * 36 - 18;
         const filterCss = 'drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25))';
 
@@ -673,7 +832,6 @@
         );
       }
 
-      // Vines ~6x bigger than before (~350px to 430px) framing the outer edges
       const vinePlacements = [
         { xPct: -2, yPct: 16, widthPx: 380, rotDeg: 8 },
         { xPct: 74, yPct: 14, widthPx: 410, rotDeg: -12 }
@@ -692,14 +850,13 @@
         );
       });
 
-      // 3 larger music-note & star stickers with extra pop
       const noteSpots = [
         { xPct: 11 + Math.random() * 8, yPct: 16 + Math.random() * 14 },
         { xPct: 75 + Math.random() * 9, yPct: 20 + Math.random() * 14 },
         { xPct: 16 + Math.random() * 12, yPct: 72 + Math.random() * 12 }
       ];
       noteSpots.forEach((spot) => {
-        const widthPx = 115 + Math.random() * 25; // ~115px to 140px
+        const widthPx = 115 + Math.random() * 25;
         const rotDeg = Math.random() * 22 - 11;
         const filterCss =
           'drop-shadow(0 0 6px rgba(251, 247, 239, 0.85)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35))';
@@ -717,7 +874,6 @@
         );
       });
 
-      // 1 big sun at the bottom right
       randomStickersLayer.appendChild(
         createStickerElement({
           src: STICKER_ASSETS.sun,
@@ -729,6 +885,50 @@
           idx: idx++
         })
       );
+    }
+
+    function stopFriendshipPointsRain() {
+      if (pointsRainIntervalId) {
+        clearInterval(pointsRainIntervalId);
+        pointsRainIntervalId = null;
+      }
+      pointsRainLayer.innerHTML = '';
+    }
+
+    function spawnFriendshipPointDrop() {
+      const drop = document.createElement('span');
+      drop.className = 'friendship-drop';
+      drop.textContent = FRIENDSHIP_POINT_TAGS[Math.floor(Math.random() * FRIENDSHIP_POINT_TAGS.length)];
+
+      const fx = (2 + Math.random() * 84).toFixed(1) + '%';
+      const fdur = (2.6 + Math.random() * 1.8).toFixed(2) + 's';
+      const fdelay = (Math.random() * 0.25).toFixed(2) + 's';
+      const rotStart = (Math.random() * 24 - 12).toFixed(1) + 'deg';
+      const rotEnd = (Math.random() * 28 - 14).toFixed(1) + 'deg';
+
+      drop.style.setProperty('--fx', fx);
+      drop.style.setProperty('--fdur', fdur);
+      drop.style.setProperty('--fdelay', fdelay);
+      drop.style.setProperty('--frotStart', rotStart);
+      drop.style.setProperty('--frotEnd', rotEnd);
+
+      pointsRainLayer.appendChild(drop);
+
+      setTimeout(() => {
+        drop.remove();
+      }, 4800);
+    }
+
+    function startFriendshipPointsRain() {
+      stopFriendshipPointsRain();
+      for (let i = 0; i < 18; i++) {
+        setTimeout(spawnFriendshipPointDrop, i * 65);
+      }
+      pointsRainIntervalId = setInterval(() => {
+        for (let i = 0; i < 3; i++) {
+          spawnFriendshipPointDrop();
+        }
+      }, 220);
     }
 
     function clearDanceMode() {
@@ -750,7 +950,7 @@
       const tiles = [...letterBoard.querySelectorAll('.letter-cutout, .punct-badge')];
       if (!tiles.length) return;
 
-      tapHint.textContent = "click anywhere when you're ready ✨";
+      tapHint.textContent = "click anywhere to crack the egg 🥚";
       tapHint.classList.remove('hidden');
 
       const dancers = tiles.map((tile, idx) => {
@@ -918,17 +1118,50 @@
       return seq * 85 + 2100;
     }
 
+    function triggerEggCrack() {
+      if (eggCracked) return;
+      eggCracked = true;
+      eggVisual.textContent = "🐣";
+      eggButton.classList.add("cracked");
+      eggCaption.textContent = "friendship points raining! click anywhere next 💖";
+      tapHint.textContent = "click anywhere when you're ready ✨";
+      tapHint.classList.remove("hidden");
+
+      startFriendshipPointsRain();
+      confetti({
+        particleCount: 110,
+        spread: 80,
+        origin: { y: 0.58 }
+      });
+    }
+
     function applyStage(index) {
       const stage = STAGES[index];
       currentStageIndex = index;
       isTransitioning = true;
 
+      if (!stage.showEgg) {
+        stopFriendshipPointsRain();
+      }
+
       scatterStickersForStage();
 
       document.body.classList.toggle('locked-screen', stage.locked);
-      tapHint.textContent = "click anywhere to continue ✨";
+      tapHint.textContent = stage.showEgg
+        ? "tap the egg to crack it open 🥚"
+        : index === 7
+          ? "click anywhere to replay ✨"
+          : "click anywhere to continue ✨";
       tapHint.classList.toggle('hidden', stage.locked);
       choicePanel.classList.toggle('active', stage.showChoice);
+      eggStage.classList.toggle('active', stage.showEgg);
+
+      if (stage.showEgg) {
+        eggCracked = false;
+        eggVisual.textContent = "🥚";
+        eggButton.classList.remove("cracked");
+        eggCaption.textContent = "click the egg to crack it!";
+      }
 
       if (stage.showChoice) {
         noDodgeCount = 0;
@@ -987,19 +1220,45 @@
       }, unlockDelay);
     }
 
+    eggButton.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!eggCracked) {
+        triggerEggCrack();
+      } else if (!isTransitioning) {
+        applyStage(7);
+      }
+    });
+
     document.body.addEventListener('click', (e) => {
       if (isTransitioning) return;
       const stage = STAGES[currentStageIndex];
       if (stage.locked) return;
       if (e.target.closest('button')) return;
 
+      // After dancing around the photo in stage 5, click moves to the egg stage (6)
       if (currentStageIndex === 5 && danceRafId) {
         clearDanceMode();
+        applyStage(6);
+        return;
+      }
+
+      // In the egg stage, first click cracks the egg; next click scrambles into "thank you" (7)
+      if (currentStageIndex === 6) {
+        if (!eggCracked) {
+          triggerEggCrack();
+        } else {
+          applyStage(7);
+        }
+        return;
+      }
+
+      // After "thank you" (stage 7), click restarts at stage 0
+      if (currentStageIndex === 7) {
         applyStage(0);
         return;
       }
 
-      if (currentStageIndex < STAGES.length - 2) {
+      if (currentStageIndex < 4) {
         applyStage(currentStageIndex + 1);
       }
     });
