@@ -509,10 +509,19 @@
       "#d0ebff"
     ];
 
+    const PASTEL_FIREWORK_COLORS = [
+      "#ffd6e0",
+      "#ffe5ec",
+      "#fff3bf",
+      "#d0ebff",
+      "#e5dbff",
+      "#d3f9d8"
+    ];
+
     const EGG_TAPS_NEEDED = 5;
 
-    // 3:18 = 198 seconds
-    const VIDEO_START_SECONDS = 198;
+    // 3:09 = 189 seconds
+    const VIDEO_START_SECONDS = 189;
     const VIDEO_END_SECONDS = null;
 
     const STICKER_ASSETS = {
@@ -658,6 +667,8 @@
     let danceTimerId = null;
     let danceRafId = null;
     let pointsRainIntervalId = null;
+    let fireworksIntervalId = null;
+    let fireworksTimeoutIds = [];
     let eggTapCount = 0;
 
     function addSpriteEntry(char, entry) {
@@ -969,6 +980,41 @@
       }, 220);
     }
 
+    function launchCutePastelFirework() {
+      if (typeof confetti !== 'function') return;
+      const x = 0.16 + Math.random() * 0.68;
+      const y = 0.2 + Math.random() * 0.45;
+      confetti({
+        particleCount: 24,
+        angle: 60 + Math.random() * 60,
+        spread: 68,
+        startVelocity: 22,
+        gravity: 0.75,
+        decay: 0.92,
+        scalar: 0.72,
+        ticks: 130,
+        colors: PASTEL_FIREWORK_COLORS,
+        origin: { x, y }
+      });
+    }
+
+    function stopPastelFireworks() {
+      if (fireworksIntervalId) {
+        clearInterval(fireworksIntervalId);
+        fireworksIntervalId = null;
+      }
+      fireworksTimeoutIds.forEach((id) => clearTimeout(id));
+      fireworksTimeoutIds = [];
+    }
+
+    function startPastelFireworks() {
+      stopPastelFireworks();
+      launchCutePastelFirework();
+      fireworksTimeoutIds.push(setTimeout(launchCutePastelFirework, 360));
+      fireworksTimeoutIds.push(setTimeout(launchCutePastelFirework, 740));
+      fireworksIntervalId = setInterval(launchCutePastelFirework, 1150);
+    }
+
     function clearDanceMode() {
       if (danceTimerId) {
         clearTimeout(danceTimerId);
@@ -1193,6 +1239,12 @@
         stopFriendshipPointsRain();
       }
 
+      if (index === 7) {
+        startPastelFireworks();
+      } else {
+        stopPastelFireworks();
+      }
+
       scatterStickersForStage();
 
       firstStageHint.classList.toggle('hidden', index !== 0);
@@ -1276,7 +1328,7 @@
       bgAudio.addEventListener('error', () => {
         const code = bgAudio.error ? bgAudio.error.code : 0;
         console.warn('Audio playback error code:', code, bgAudio.src);
-        playSongBtn.textContent = 'Check song.mp3';
+        playSongBtn.textContent = 'Play Song';
       });
 
       playSongBtn.addEventListener('click', (e) => {
@@ -1288,7 +1340,7 @@
             playSongBtn.textContent = 'Pause Song';
           }).catch((err) => {
             console.warn('Play failed:', err);
-            playSongBtn.textContent = 'Tap Again';
+            playSongBtn.textContent = 'Play Song';
           });
         };
 
