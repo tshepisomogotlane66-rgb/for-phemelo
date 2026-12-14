@@ -37,7 +37,6 @@
       position: relative;
     }
 
-    /* Rotates the portrait scrapbook background to fill a wide laptop viewport */
     .bg-full-frame {
       position: fixed;
       inset: 0;
@@ -75,7 +74,6 @@
       cursor: default;
     }
 
-    /* Random stickers placed across all stages, gently moving in place */
     .random-stickers-layer {
       position: fixed;
       inset: 0;
@@ -184,7 +182,6 @@
       will-change: transform, opacity;
     }
 
-    /* Clean single-letter cutout box with inset padding to prevent neighbour bleed */
     .letter-cutout {
       display: inline-block;
       width: var(--w, 44px);
@@ -272,7 +269,6 @@
       display: none;
     }
 
-    /* Clickable 5-tap egg stage */
     .egg-stage {
       display: none;
       flex-direction: column;
@@ -323,7 +319,6 @@
       100% { transform: scale(1.05) rotate(0deg); }
     }
 
-    /* Pastel friendship points raining down to cover the screen */
     .points-rain-layer {
       position: fixed;
       inset: 0;
@@ -430,6 +425,25 @@
       color: var(--ink);
       z-index: 40;
     }
+
+    #playSongBtn {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      z-index: 9999;
+      display: inline-block;
+      pointer-events: auto;
+      font-family: var(--script-font);
+      font-size: 1.15rem;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 10px;
+      border: 2px solid var(--ink);
+      background: var(--cream);
+      color: var(--ink);
+      box-shadow: 2px 3px 0 var(--ink);
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -466,6 +480,8 @@
     </section>
   </main>
 
+  <button id="playSongBtn" type="button" style="display:inline-block;pointer-events:auto;z-index:9999;">Play Song</button>
+
   <video
     id="bgVideo"
     src="./song.mp4"
@@ -495,14 +511,14 @@
     ];
 
     const PASTEL_POINT_COLORS = [
-      "#fff3bf", // pastel yellow
-      "#ffd6e0", // pastel pink
-      "#d0ebff"  // pastel blue
+      "#fff3bf",
+      "#ffd6e0",
+      "#d0ebff"
     ];
 
     const EGG_TAPS_NEEDED = 5;
 
-    // 3:18 = 198 seconds (optional end second to loop just a specific section)
+    // 3:18 = 198 seconds
     const VIDEO_START_SECONDS = 198;
     const VIDEO_END_SECONDS = null;
 
@@ -705,6 +721,46 @@
       );
     }
 
+    function preloadStageImages() {
+      const urls = [...new Set(STAGES.map((s) => s.img).filter(Boolean))];
+      urls.forEach((url) => {
+        const pre = new Image();
+        pre.src = url;
+      });
+    }
+
+    function loadImageWithFallback(imgEl, src, onDone) {
+      if (!src) {
+        if (onDone) onDone();
+        return;
+      }
+
+      const probe = new Image();
+      probe.onload = () => {
+        imgEl.src = src;
+        if (onDone) onDone();
+      };
+      probe.onerror = () => {
+        // Fallback: if stage6.png isn't found, try stage6.jpg before leaving it broken
+        if (src === './stage6.png') {
+          const jpgProbe = new Image();
+          jpgProbe.onload = () => {
+            imgEl.src = './stage6.jpg';
+            if (onDone) onDone();
+          };
+          jpgProbe.onerror = () => {
+            imgEl.src = src;
+            if (onDone) onDone();
+          };
+          jpgProbe.src = './stage6.jpg';
+        } else {
+          imgEl.src = src;
+          if (onDone) onDone();
+        }
+      };
+      probe.src = src;
+    }
+
     function pickSpriteForChar(rawChar) {
       const lower = rawChar.toLowerCase();
       const upper = rawChar.toUpperCase();
@@ -737,62 +793,12 @@
     const choicePanel = document.getElementById('choicePanel');
     const yesBtn = document.getElementById('yesBtn');
     const noBtn = document.getElementById('noBtn');
+    const playSongBtn = document.getElementById('playSongBtn');
     const bgVideo = document.getElementById('bgVideo');
 
     let currentStageIndex = 0;
     let isTransitioning = false;
     let noDodgeCount = 0;
-    let videoStarted = false;
-
-    function initOpeningVideo() {
-      if (!bgVideo) return;
-      bgVideo.volume = 0.6;
-
-      if (VIDEO_END_SECONDS !== null) {
-        bgVideo.ontimeupdate = () => {
-          if (bgVideo.currentTime >= VIDEO_END_SECONDS) {
-            bgVideo.currentTime = VIDEO_START_SECONDS;
-          }
-        };
-      }
-
-      const seekAndPlay = () => {
-        const maxSeek = Number.isFinite(bgVideo.duration) && bgVideo.duration > 1
-          ? Math.max(0, bgVideo.duration - 0.5)
-          : VIDEO_START_SECONDS;
-        bgVideo.currentTime = Math.min(VIDEO_START_SECONDS, maxSeek);
-        bgVideo.play().then(() => {
-          videoStarted = true;
-        }).catch(() => {});
-      };
-
-      if (bgVideo.readyState >= 1) {
-        seekAndPlay();
-      } else {
-        bgVideo.addEventListener('loadedmetadata', seekAndPlay, { once: true });
-        bgVideo.load();
-      }
-
-      const unlockOnFirstInteraction = () => {
-        if (!bgVideo) return;
-        if (!videoStarted || bgVideo.paused) {
-          const maxSeek = Number.isFinite(bgVideo.duration) && bgVideo.duration > 1
-            ? Math.max(0, bgVideo.duration - 0.5)
-            : VIDEO_START_SECONDS;
-          if (!videoStarted) {
-            bgVideo.currentTime = Math.min(VIDEO_START_SECONDS, maxSeek);
-          }
-          bgVideo.play().then(() => {
-            videoStarted = true;
-          }).catch(() => {});
-        }
-        window.removeEventListener('pointerdown', unlockOnFirstInteraction);
-        window.removeEventListener('keydown', unlockOnFirstInteraction);
-      };
-
-      window.addEventListener('pointerdown', unlockOnFirstInteraction, { passive: true });
-      window.addEventListener('keydown', unlockOnFirstInteraction, { passive: true });
-    }
 
     function createStickerElement({ src, xPct, yPct, widthPx, rotDeg, filterCss, idx }) {
       const img = document.createElement('img');
@@ -1248,11 +1254,12 @@
         photoFrame.classList.remove('hidden-photo');
         photoFrame.classList.add('swapping');
         setTimeout(() => {
-          stageImage.src = stage.img;
           stageImage.alt = "Stage photo";
           photoFrame.style.transform = `rotate(${stage.rot})`;
-          photoFrame.classList.remove('swapping');
-        }, 280);
+          loadImageWithFallback(stageImage, stage.img, () => {
+            photoFrame.classList.remove('swapping');
+          });
+        }, 220);
       } else {
         photoFrame.classList.add('swapping');
         setTimeout(() => {
@@ -1263,6 +1270,67 @@
       setTimeout(() => {
         isTransitioning = false;
       }, unlockDelay);
+    }
+
+    if (playSongBtn && bgVideo) {
+      if (VIDEO_END_SECONDS !== null) {
+        bgVideo.ontimeupdate = () => {
+          if (bgVideo.currentTime >= VIDEO_END_SECONDS) {
+            bgVideo.currentTime = VIDEO_START_SECONDS;
+          }
+        };
+      }
+
+      bgVideo.addEventListener('error', () => {
+        const code = bgVideo.error ? bgVideo.error.code : 0;
+        console.warn('Video playback error code:', code, bgVideo.src);
+        playSongBtn.textContent = 'Check song.mp4';
+      });
+
+      playSongBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        bgVideo.volume = 0.6;
+
+        const beginPlayAfterSeek = () => {
+          bgVideo.play().then(() => {
+            playSongBtn.textContent = 'Pause Song';
+          }).catch((err) => {
+            console.warn('Play failed:', err);
+            playSongBtn.textContent = 'Tap Again';
+          });
+        };
+
+        const seekToTarget = () => {
+          const maxSeek = Number.isFinite(bgVideo.duration) && bgVideo.duration > 1
+            ? Math.max(0, bgVideo.duration - 0.5)
+            : VIDEO_START_SECONDS;
+          const targetTime = Math.min(VIDEO_START_SECONDS, maxSeek);
+
+          if (Math.abs(bgVideo.currentTime - targetTime) < 0.35) {
+            beginPlayAfterSeek();
+          } else {
+            const onSeeked = () => {
+              bgVideo.removeEventListener('seeked', onSeeked);
+              beginPlayAfterSeek();
+            };
+            bgVideo.addEventListener('seeked', onSeeked);
+            bgVideo.currentTime = targetTime;
+          }
+        };
+
+        if (!bgVideo.paused) {
+          bgVideo.pause();
+          playSongBtn.textContent = 'Play Song';
+          return;
+        }
+
+        if (bgVideo.readyState >= 1) {
+          seekToTarget();
+        } else {
+          bgVideo.addEventListener('loadedmetadata', seekToTarget, { once: true });
+          bgVideo.load();
+        }
+      });
     }
 
     eggButton.addEventListener('click', (e) => {
@@ -1335,8 +1403,8 @@
       });
     });
 
+    preloadStageImages();
     preloadSheets().then(() => {
-      initOpeningVideo();
       applyStage(0);
     });
   </script>
