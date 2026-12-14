@@ -265,6 +265,22 @@
       margin-top: 7px;
     }
 
+    .first-stage-hint {
+      font-family: var(--script-font);
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--ink);
+      background: rgba(251, 247, 239, 0.94);
+      padding: 5px 20px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.22);
+    }
+
+    .first-stage-hint.hidden {
+      display: none;
+    }
+
     /* Clickable 5-tap egg stage */
     .egg-stage {
       display: none;
@@ -439,9 +455,11 @@
 
     <figure class="photo-frame" id="photoFrame">
       <div class="tape-strip"></div>
-      <img id="stageImage" src="https://placehold.co/500x500/fbf7ef/243326?text=Picture+1%0A(Phemelo+opened+link)" alt="Stage photo" />
-      <figcaption class="photo-label" id="photoLabel">pic 1 placeholder</figcaption>
+      <img id="stageImage" src="./stage1.jpg" alt="Stage photo" />
+      <figcaption class="photo-label" id="photoLabel">opened the link</figcaption>
     </figure>
+
+    <div class="first-stage-hint" id="firstStageHint">click anywhere to continue</div>
 
     <div class="egg-stage" id="eggStage">
       <button class="egg-button" id="eggButton" type="button" aria-label="Egg">
@@ -496,8 +514,8 @@
     const STAGES = [
       {
         text: "oh Phemelo? You opened the link?",
-        img: "https://placehold.co/500x500/fbf7ef/243326?text=Picture+1%0A(Phemelo+link)",
-        label: "pic 1 placeholder",
+        img: "./stage1.jpg",
+        label: "opened the link",
         rot: "-2deg",
         locked: false,
         showPhoto: true,
@@ -507,8 +525,8 @@
       },
       {
         text: "well Tshepiso might have something to say",
-        img: "https://placehold.co/500x500/d8f3dc/1b4332?text=Picture+2%0A(Tshepiso+here)",
-        label: "pic 2 placeholder",
+        img: "./stage2-3.jpg",
+        label: "something to say",
         rot: "2.5deg",
         locked: false,
         showPhoto: true,
@@ -518,8 +536,8 @@
       },
       {
         text: "I never really asked you",
-        img: "https://placehold.co/500x500/fff3bf/5c3c00?text=Picture+3%0A(Me+being+shy)",
-        label: "pic 3 placeholder (shy)",
+        img: "./stage2-3.jpg",
+        label: "never really asked",
         rot: "-2.8deg",
         locked: false,
         showPhoto: true,
@@ -529,8 +547,8 @@
       },
       {
         text: "DO ME THE HONOR OF BEING MY BESTIE?",
-        img: "https://placehold.co/500x500/ffe3ec/862e9c?text=Picture+4%0A(The+big+ask)",
-        label: "pic 4 placeholder",
+        img: "./stage4.png",
+        label: "bestie proposal",
         rot: "1.8deg",
         locked: false,
         showPhoto: true,
@@ -551,8 +569,8 @@
       },
       {
         text: "I love you! Bremi forever",
-        img: "https://placehold.co/500x500/d3f9d8/2b8a3e?text=Picture+5%0A(Us+hugging)",
-        label: "pic 5 placeholder (hug)",
+        img: "./stage6.png",
+        label: "Bremi forever",
         rot: "-1.5deg",
         locked: false,
         showPhoto: true,
@@ -718,6 +736,7 @@
     const photoFrame = document.getElementById('photoFrame');
     const stageImage = document.getElementById('stageImage');
     const photoLabel = document.getElementById('photoLabel');
+    const firstStageHint = document.getElementById('firstStageHint');
     const eggStage = document.getElementById('eggStage');
     const eggButton = document.getElementById('eggButton');
     const eggVisual = document.getElementById('eggVisual');
@@ -1132,6 +1151,7 @@
 
       scatterStickersForStage();
 
+      firstStageHint.classList.toggle('hidden', index !== 0);
       document.body.classList.toggle('locked-screen', stage.locked);
       choicePanel.classList.toggle('active', stage.showChoice);
       eggStage.classList.toggle('active', stage.showEgg);
@@ -1231,7 +1251,6 @@
       }
 
       if (currentStageIndex === 7) {
-        applyStage(0);
         return;
       }
 
