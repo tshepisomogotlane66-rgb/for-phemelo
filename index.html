@@ -215,7 +215,7 @@
 
     .photo-frame {
       background: var(--cream);
-      padding: 11px 11px 22px;
+      padding: 12px;
       border: 2px solid #dcd2c0;
       border-radius: 5px;
       box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
@@ -254,15 +254,6 @@
       display: block;
       border-radius: 3px;
       background: #ece5d8;
-    }
-
-    .photo-label {
-      font-family: var(--script-font);
-      font-size: 1.45rem;
-      font-weight: 700;
-      color: #4f474d;
-      text-align: center;
-      margin-top: 7px;
     }
 
     .first-stage-hint {
@@ -456,7 +447,6 @@
     <figure class="photo-frame" id="photoFrame">
       <div class="tape-strip"></div>
       <img id="stageImage" src="./stage1.jpg" alt="Stage photo" />
-      <figcaption class="photo-label" id="photoLabel">opened the link</figcaption>
     </figure>
 
     <div class="first-stage-hint" id="firstStageHint">click anywhere to continue</div>
@@ -475,6 +465,15 @@
       </div>
     </section>
   </main>
+
+  <video
+    id="bgVideo"
+    src="./song.mp4"
+    loop
+    playsinline
+    preload="auto"
+    style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;"
+  ></video>
 
   <script>
     const NO_DODGE_TEXTS = [
@@ -503,6 +502,10 @@
 
     const EGG_TAPS_NEEDED = 5;
 
+    // 3:18 = 198 seconds (optional end second to loop just a specific section)
+    const VIDEO_START_SECONDS = 198;
+    const VIDEO_END_SECONDS = null;
+
     const STICKER_ASSETS = {
       hibiscus: "./hibiscus.png",
       yellowFlower: "./yellow-flower.png",
@@ -515,7 +518,6 @@
       {
         text: "oh Phemelo? You opened the link?",
         img: "./stage1.jpg",
-        label: "opened the link",
         rot: "-2deg",
         locked: false,
         showPhoto: true,
@@ -526,7 +528,6 @@
       {
         text: "well Tshepiso might have something to say",
         img: "./stage2-3.jpg",
-        label: "something to say",
         rot: "2.5deg",
         locked: false,
         showPhoto: true,
@@ -537,7 +538,6 @@
       {
         text: "I never really asked you",
         img: "./stage2-3.jpg",
-        label: "never really asked",
         rot: "-2.8deg",
         locked: false,
         showPhoto: true,
@@ -548,7 +548,6 @@
       {
         text: "DO ME THE HONOR OF BEING MY BESTIE?",
         img: "./stage4.png",
-        label: "bestie proposal",
         rot: "1.8deg",
         locked: false,
         showPhoto: true,
@@ -559,7 +558,6 @@
       {
         text: "",
         img: "",
-        label: "",
         rot: "0deg",
         locked: true,
         showPhoto: false,
@@ -570,7 +568,6 @@
       {
         text: "I love you! Bremi forever",
         img: "./stage6.png",
-        label: "Bremi forever",
         rot: "-1.5deg",
         locked: false,
         showPhoto: true,
@@ -581,7 +578,6 @@
       {
         text: "CRACK THE EGG",
         img: "",
-        label: "",
         rot: "0deg",
         locked: false,
         showPhoto: false,
@@ -592,7 +588,6 @@
       {
         text: "thank you",
         img: "",
-        label: "",
         rot: "0deg",
         locked: false,
         showPhoto: false,
@@ -735,7 +730,6 @@
     const pointsRainLayer = document.getElementById('pointsRainLayer');
     const photoFrame = document.getElementById('photoFrame');
     const stageImage = document.getElementById('stageImage');
-    const photoLabel = document.getElementById('photoLabel');
     const firstStageHint = document.getElementById('firstStageHint');
     const eggStage = document.getElementById('eggStage');
     const eggButton = document.getElementById('eggButton');
@@ -743,10 +737,62 @@
     const choicePanel = document.getElementById('choicePanel');
     const yesBtn = document.getElementById('yesBtn');
     const noBtn = document.getElementById('noBtn');
+    const bgVideo = document.getElementById('bgVideo');
 
     let currentStageIndex = 0;
     let isTransitioning = false;
     let noDodgeCount = 0;
+    let videoStarted = false;
+
+    function initOpeningVideo() {
+      if (!bgVideo) return;
+      bgVideo.volume = 0.6;
+
+      if (VIDEO_END_SECONDS !== null) {
+        bgVideo.ontimeupdate = () => {
+          if (bgVideo.currentTime >= VIDEO_END_SECONDS) {
+            bgVideo.currentTime = VIDEO_START_SECONDS;
+          }
+        };
+      }
+
+      const seekAndPlay = () => {
+        const maxSeek = Number.isFinite(bgVideo.duration) && bgVideo.duration > 1
+          ? Math.max(0, bgVideo.duration - 0.5)
+          : VIDEO_START_SECONDS;
+        bgVideo.currentTime = Math.min(VIDEO_START_SECONDS, maxSeek);
+        bgVideo.play().then(() => {
+          videoStarted = true;
+        }).catch(() => {});
+      };
+
+      if (bgVideo.readyState >= 1) {
+        seekAndPlay();
+      } else {
+        bgVideo.addEventListener('loadedmetadata', seekAndPlay, { once: true });
+        bgVideo.load();
+      }
+
+      const unlockOnFirstInteraction = () => {
+        if (!bgVideo) return;
+        if (!videoStarted || bgVideo.paused) {
+          const maxSeek = Number.isFinite(bgVideo.duration) && bgVideo.duration > 1
+            ? Math.max(0, bgVideo.duration - 0.5)
+            : VIDEO_START_SECONDS;
+          if (!videoStarted) {
+            bgVideo.currentTime = Math.min(VIDEO_START_SECONDS, maxSeek);
+          }
+          bgVideo.play().then(() => {
+            videoStarted = true;
+          }).catch(() => {});
+        }
+        window.removeEventListener('pointerdown', unlockOnFirstInteraction);
+        window.removeEventListener('keydown', unlockOnFirstInteraction);
+      };
+
+      window.addEventListener('pointerdown', unlockOnFirstInteraction, { passive: true });
+      window.addEventListener('keydown', unlockOnFirstInteraction, { passive: true });
+    }
 
     function createStickerElement({ src, xPct, yPct, widthPx, rotDeg, filterCss, idx }) {
       const img = document.createElement('img');
@@ -1203,8 +1249,7 @@
         photoFrame.classList.add('swapping');
         setTimeout(() => {
           stageImage.src = stage.img;
-          stageImage.alt = stage.label;
-          photoLabel.textContent = stage.label;
+          stageImage.alt = "Stage photo";
           photoFrame.style.transform = `rotate(${stage.rot})`;
           photoFrame.classList.remove('swapping');
         }, 280);
@@ -1291,6 +1336,7 @@
     });
 
     preloadSheets().then(() => {
+      initOpeningVideo();
       applyStage(0);
     });
   </script>
